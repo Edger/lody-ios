@@ -13,6 +13,7 @@ import {
   setTabClosed,
   deleteSession,
   markSessionRead,
+  markSessionUnread,
   pinSession,
   renameSession,
   setSessionOwner,
@@ -380,6 +381,12 @@ export function registerSessions(
   channel.handle('markSessionRead', async (args) => {
     const replica = metaWrite(args);
     await markSessionRead(args, replica);
+    republish(replica);
+    return {};
+  });
+  channel.handle('markSessionUnread', async (args) => {
+    const replica = metaWrite(args);
+    await markSessionUnread(args, replica);
     republish(replica);
     return {};
   });
