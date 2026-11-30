@@ -2729,12 +2729,13 @@ extension RuntimeContract {
     public var preferRoost: Bool?
     public var title: String
     public var branch: String?
+    public var useWorktree: Bool?
     public var agentRoleId: String?
     public var agentRoleRevision: Int?
     public var projectGroupId: String?
     public var parentSessionId: String?
     public var billingEntitlement: BillingEntitlement?
-    public init(workspaceId: String, projectId: String? = nil, sessionId: String, machineId: String, agentConfigId: String, userId: String, preferRoost: Bool? = nil, title: String, branch: String? = nil, agentRoleId: String? = nil, agentRoleRevision: Int? = nil, projectGroupId: String? = nil, parentSessionId: String? = nil, billingEntitlement: BillingEntitlement?) {
+    public init(workspaceId: String, projectId: String? = nil, sessionId: String, machineId: String, agentConfigId: String, userId: String, preferRoost: Bool? = nil, title: String, branch: String? = nil, useWorktree: Bool? = nil, agentRoleId: String? = nil, agentRoleRevision: Int? = nil, projectGroupId: String? = nil, parentSessionId: String? = nil, billingEntitlement: BillingEntitlement?) {
       self.workspaceId = workspaceId
       self.projectId = projectId
       self.sessionId = sessionId
@@ -2744,6 +2745,7 @@ extension RuntimeContract {
       self.preferRoost = preferRoost
       self.title = title
       self.branch = branch
+      self.useWorktree = useWorktree
       self.agentRoleId = agentRoleId
       self.agentRoleRevision = agentRoleRevision
       self.projectGroupId = projectGroupId
@@ -2761,6 +2763,7 @@ extension RuntimeContract {
       self.preferRoost = try c.decodeIfPresent(Bool.self, forKey: Key("preferRoost"))
       self.title = try c.decode(String.self, forKey: Key("title"))
       self.branch = try c.decodeIfPresent(String.self, forKey: Key("branch"))
+      self.useWorktree = try c.decodeIfPresent(Bool.self, forKey: Key("useWorktree"))
       self.agentRoleId = try c.decodeIfPresent(String.self, forKey: Key("agentRoleId"))
       self.agentRoleRevision = try c.decodeIfPresent(Int.self, forKey: Key("agentRoleRevision"))
       self.projectGroupId = try c.decodeIfPresent(String.self, forKey: Key("projectGroupId"))
@@ -2778,6 +2781,7 @@ extension RuntimeContract {
       try c.encodeIfPresent(self.preferRoost, forKey: Key("preferRoost"))
       try c.encode(self.title, forKey: Key("title"))
       try c.encodeIfPresent(self.branch, forKey: Key("branch"))
+      try c.encodeIfPresent(self.useWorktree, forKey: Key("useWorktree"))
       try c.encodeIfPresent(self.agentRoleId, forKey: Key("agentRoleId"))
       try c.encodeIfPresent(self.agentRoleRevision, forKey: Key("agentRoleRevision"))
       try c.encodeIfPresent(self.projectGroupId, forKey: Key("projectGroupId"))
