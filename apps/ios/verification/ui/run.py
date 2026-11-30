@@ -165,7 +165,6 @@ READY = {
     'message-quote': 'quote-comment',
     'run-config-late': 'send-status',
     'role-mention-sheet': 'create-session-input',
-    'agent-roles': 'list-unavailable-action',
     'session-native': 'session-preview-probe',
     'proposal-cards': 'session-preview-probe',
     'session-simulator': 'session-preview-probe',
@@ -524,7 +523,11 @@ try:
                 if case not in HOME_CASES:
                     ui.open_case(preview)
                     result['caseEntry'] = 'deep-link'
-                ui.element(ready)
+                if case == 'agent-roles':
+                    ui.wait(lambda items: any(item.get('AXUniqueId') in ('list-unavailable-action', 'list-notice-action') for item in items),
+                            'Missing role list retry action')
+                else:
+                    ui.element(ready)
                 result['caseEntrySeconds'] = round(time.monotonic() - entry_started, 2)
                 if case == 'permission':
                     ui.wait(lambda items: any(i.get('AXLabel') == 'Fixtures' for i in items), 'Missing permission fixture toolbar')
@@ -615,7 +618,8 @@ try:
                     # Source, links, HTML navigation and three feedback outcomes share this case.
                     check_timeout = 300
                 if case == 'agent-roles':
-                    check_timeout = 420
+                    # Full CRUD, native grouped Agent switching, failure recovery and scope isolation.
+                    check_timeout = 600
                 if case in ('settings', 'agents-settings', 'agents-presets', 'agents-pi', 'agents-auth-methods'):
                     # These cases visit several Settings contexts or editors; settings reaches ~300s under load.
                     check_timeout = 420

@@ -61583,49 +61583,102 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新角色使用 Agent 默认配置。已有目标、模型、运行选项和记忆关联会保留，编辑这些配置请使用电脑端。"
+            "value": "新角色使用所选 Agent 的默认模型和运行选项。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New roles use Agent defaults. Existing targets, models, run options and memory are preserved. Edit these on your computer."
+            "value": "New roles use the selected agent’s default model and run options."
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新角色會使用 Agent 預設設定。現有的目標、模型、執行選項與記憶關聯將會保留。請在電腦上編輯這些設定。"
+            "value": "新角色會使用所選 Agent 的預設模型與執行選項。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "新しいロールにはエージェントのデフォルト設定が使われます。既存のターゲット、モデル、実行オプション、メモリは保持されます。これらはコンピューターで編集してください。"
+            "value": "新しいロールには選択したエージェントのデフォルトのモデルと実行オプションが使われます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 역할에는 에이전트 기본값이 적용됩니다. 기존 대상, 모델, 실행 옵션 및 메모리는 유지됩니다. 이 항목들은 컴퓨터에서 편집하세요."
+            "value": "새 역할에는 선택한 에이전트의 기본 모델과 실행 옵션이 적용됩니다."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los roles nuevos usan los valores predeterminados del Agente. Se conservan los destinos, modelos, opciones de ejecución y memoria existentes. Edítalos en tu computadora."
+            "value": "Los roles nuevos usan el modelo y las opciones de ejecución predeterminados del agente seleccionado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les nouveaux rôles utilisent les réglages par défaut de l’Agent. Les cibles, modèles, options d’exécution et la mémoire existants sont conservés. Modifiez-les sur votre ordinateur."
+            "value": "Les nouveaux rôles utilisent le modèle et les options d’exécution par défaut de l’agent sélectionné."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Новые роли используют настройки Агента по умолчанию. Существующие цели, модели, параметры запуска и память сохраняются. Измените их на компьютере."
+            "value": "Новые роли используют модель и параметры запуска выбранного агента по умолчанию."
+          }
+        }
+      }
+    },
+    "settings.roles.switchAgentHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换 Agent 后将使用新 Agent 的默认模型和运行选项。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching agents uses the new agent’s default model and run options."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換 Agent 後將使用新 Agent 的預設模型與執行選項。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントを切り替えると、新しいエージェントのデフォルトのモデルと実行オプションが使われます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트를 전환하면 새 에이전트의 기본 모델과 실행 옵션이 적용됩니다."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al cambiar de agente se usarán el modelo y las opciones de ejecución predeterminados del nuevo agente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer d’agent utilise le modèle et les options d’exécution par défaut du nouvel agent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При смене агента используются модель и параметры запуска нового агента по умолчанию."
           }
         }
       }
