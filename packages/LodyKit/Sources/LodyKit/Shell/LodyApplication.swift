@@ -34,11 +34,15 @@ public final class LodyApplication {
     ContentPreview.clearAll()
     if LodyUIVerify.offline { URLProtocol.registerClass(OfflineProbe.self) }
     lodyApplyWindowAccent()
+    runtime.hostWindow = window
     DataRuntime.current = runtime
     AuthSession.shared.presenter = { LodyShell.shared.presenter }
     AuthSession.shared.stopRuntime = { [weak self] in
       SessionPreviewCache.shared.clearAll()
       self?.runtime.stop()
+    }
+    AuthSession.shared.clearRuntimeStorage = {
+      await DataRuntime.clearPersistentStorage()
     }
     OutboxSession.shared.presenter = { LodyShell.shared.presenter }
     OutboxSession.shared.attach(runtime)

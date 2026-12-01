@@ -42,6 +42,7 @@ final class AuthSession {
   var api = AuthAPI()
   var presenter: (() -> UIViewController?)?
   var stopRuntime: (() -> Void)?
+  var clearRuntimeStorage: (() async -> Void)?
 
   private var account: AuthAccount?
   private var credential: String?
@@ -297,6 +298,7 @@ final class AuthSession {
     stopRuntime?()
     ShareStore.clear()
     try await Self.onStore { try $0.clear() }
+    await clearRuntimeStorage?()
   }
 
   private func clearCredentials() throws {
