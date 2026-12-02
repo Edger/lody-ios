@@ -15,6 +15,48 @@ final class TodayTests: XCTestCase {
     super.tearDown()
   }
 
+  func testAllNineBatchActionsFitIn360Points() {
+    let host = UIView(frame: CGRect(x: 0, y: 0, width: 360, height: 200))
+    let bar = TodayBatchBar()
+    bar.translatesAutoresizingMaskIntoConstraints = false
+    host.addSubview(bar)
+    NSLayoutConstraint.activate([
+      bar.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+      bar.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+      bar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+    ])
+    bar.update(selectedCount: 1, canMoveToToday: true)
+    host.layoutIfNeeded()
+
+    func buttons(in view: UIView) -> [UIButton] {
+      if let button = view as? UIButton { return button.isHidden ? [] : [button] }
+      return view.subviews.flatMap { buttons(in: $0) }
+    }
+    let actions = buttons(in: bar).filter { $0.accessibilityIdentifier != "today-batch-done" }
+    XCTAssertEqual(actions.count, 9)
+    for action in actions {
+      XCTAssertGreaterThanOrEqual(action.bounds.width, 44)
+      XCTAssertGreaterThanOrEqual(action.bounds.height, 44)
+      XCTAssertTrue(bar.bounds.contains(action.convert(action.bounds, to: bar)))
+      action.layoutIfNeeded()
+      let content = action.subviews.compactMap { $0 as? UIStackView }.first
+      guard let title = content?.arrangedSubviews.last as? UILabel, let text = title.text,
+            let icon = content?.arrangedSubviews.first as? UIImageView else {
+        XCTFail("Missing visible icon or title for \(action.accessibilityIdentifier ?? "")")
+        continue
+      }
+      XCTAssertFalse(text.isEmpty)
+      XCTAssertFalse(title.isHidden)
+      XCTAssertEqual(title.numberOfLines, 1)
+      XCTAssertTrue(title.adjustsFontSizeToFitWidth)
+      let readableFont = title.font.withSize(10)
+      let readableWidth = (text as NSString).size(withAttributes: [.font: readableFont]).width
+      XCTAssertGreaterThanOrEqual(title.bounds.width + 0.5, readableWidth, text)
+      XCTAssertTrue(action.bounds.contains(title.convert(title.bounds, to: action)), text)
+      XCTAssertLessThanOrEqual(icon.convert(icon.bounds, to: action).maxY, title.convert(title.bounds, to: action).minY, text)
+    }
+  }
+
   func testSettingsSectionsOmitExperimentalTodayToggleEvenWithLegacyDisabledPreferences() {
     UserDefaults.standard.set(false, forKey: "experimentalFeaturesEnabled")
     UserDefaults.standard.set(false, forKey: "todayExperimentEnabled")

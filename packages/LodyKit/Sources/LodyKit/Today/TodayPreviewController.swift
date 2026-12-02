@@ -9,7 +9,7 @@ enum TodayPreviewController {
     let today = TodayDateHelper.localToday()
     let yesterday = TodayDateHelper.offset(today, days: -1) ?? "2026-11-28"
     let mode: WorkspaceContentMode = scenario == "e2ee" ? .e2ee : .plaintext
-    let mockEngine = TodayPreviewEngine(today: today, yesterday: yesterday, mode: mode)
+    let mockEngine = TodayPreviewEngine(today: today, yesterday: yesterday, mode: mode, compactMoveFixture: scenario == "move")
     let mockSource = Self.makePreviewSessionSource()
     let store = TodayStore(
       workspaceId: "preview-ws",
@@ -68,7 +68,7 @@ private final class TodayPreviewEngine {
   private var redoStack: [String: [[Node]]] = [:]
   private var revision = 1
 
-  init(today: String, yesterday: String, mode: WorkspaceContentMode) {
+  init(today: String, yesterday: String, mode: WorkspaceContentMode, compactMoveFixture: Bool) {
     self.today = today
     self.yesterday = yesterday
     self.mode = mode
@@ -90,8 +90,13 @@ private final class TodayPreviewEngine {
       Node(id: "n-9", parentId: nil, text: "Archived meeting notes", mentions: [], collapsed: true, todo: nil),
       Node(id: "n-10", parentId: "n-9", text: "Hidden regular child", mentions: [], collapsed: false, todo: nil),
     ]
+    if compactMoveFixture {
+      pages[today] = pages[today]?.filter { $0.id == "n-1" || $0.id == "n-9" }
+    }
     pages[yesterday] = [
       Node(id: "y-1", parentId: nil, text: "Wrapped up \u{FFFC}", mentions: [TodayMentionRef(start: 11, kind: "session", id: "sess-settled")], collapsed: false, todo: .done),
+      Node(id: "y-2", parentId: nil, text: "Outline next steps", mentions: [], collapsed: false, todo: nil),
+      Node(id: "y-3", parentId: nil, text: "Prepare the agenda", mentions: [], collapsed: false, todo: nil),
     ]
   }
 
@@ -215,10 +220,11 @@ private final class TodayPreviewEngine {
     redoStack[date] = []
   }
 
-  private func apply(workspaceId: String, userId: String, date: String, command: RuntimeContract.TodayCommand) -> (Bool, TodayPageModel) {
+  private func apply(workspaceId: String, userId: String, date: String, command: RuntimeContract.TodayCommand) -> (Bool, TodayPageModel, TodayPageModel?) {
     var nodes = pages[date] ?? []
     var focus: TodayFocusTarget?
     var changed = true
+    var otherPage: TodayPageModel?
 
     switch command {
     case .insertFirst(let p):
@@ -300,6 +306,29 @@ private final class TodayPreviewEngine {
               let parent = nodes.first(where: { $0.id == pid }) else { continue }
         nodes[idx].parentId = parent.parentId
       }
+    case .moveAcross(let p):
+      let roots = Set(p.ids)
+      var movedIds = roots
+      for _ in nodes {
+        let descendants = nodes.filter { node in node.parentId.map { movedIds.contains($0) } ?? false }
+        let next = movedIds.union(descendants.map(\.id))
+        if next == movedIds { break }
+        movedIds = next
+      }
+      var target = pages[p.targetDate] ?? []
+      recordUndo(date: date)
+      recordUndo(date: p.targetDate)
+      var moved = nodes.filter { movedIds.contains($0.id) }
+      for idx in moved.indices where roots.contains(moved[idx].id) {
+        moved[idx].parentId = p.parentId
+      }
+      let siblings = target.indices.filter { target[$0].parentId == p.parentId }
+      let index = p.index.flatMap { siblings.indices.contains($0) ? siblings[$0] : nil } ?? target.endIndex
+      if let parent = target.firstIndex(where: { $0.id == p.parentId }) { target[parent].collapsed = false }
+      target.insert(contentsOf: moved, at: index)
+      pages[p.targetDate] = target
+      nodes.removeAll { movedIds.contains($0.id) }
+      otherPage = snapshot(workspaceId: workspaceId, userId: userId, date: p.targetDate, focus: .blockSelect(p.ids))
     case .deleteNodes(let p):
       recordUndo(date: date)
       let removed = Set(p.ids)
@@ -330,6 +359,6 @@ private final class TodayPreviewEngine {
 
     pages[date] = nodes
     revision += 1
-    return (changed, snapshot(workspaceId: workspaceId, userId: userId, date: date, focus: focus))
+    return (changed, snapshot(workspaceId: workspaceId, userId: userId, date: date, focus: focus), otherPage)
   }
 }

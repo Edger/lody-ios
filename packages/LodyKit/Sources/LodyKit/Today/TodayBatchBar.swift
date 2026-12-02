@@ -11,6 +11,7 @@ final class TodayBatchBar: UIView {
     case moveUp
     case moveDown
     case convertToTask
+    case moveToToday
     case copy
     case delete
     case done
@@ -21,9 +22,9 @@ final class TodayBatchBar: UIView {
   private let separator = UIView()
   private let countLabel = UILabel()
   private let doneButton = UIButton(type: .system)
-  private let actionsScroll = UIScrollView()
   private let actionsStack = UIStackView()
   private var convertButton: UIButton?
+  private var moveTodayButton: UIButton?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -52,17 +53,22 @@ final class TodayBatchBar: UIView {
     topBar.translatesAutoresizingMaskIntoConstraints = false
     addSubview(topBar)
 
-    actionsScroll.showsHorizontalScrollIndicator = false
-    actionsScroll.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(actionsScroll)
-
-    actionsStack.axis = .horizontal
-    actionsStack.alignment = .center
-    actionsStack.spacing = 6
+    actionsStack.axis = .vertical
+    actionsStack.distribution = .fillEqually
+    actionsStack.spacing = 4
     actionsStack.translatesAutoresizingMaskIntoConstraints = false
-    actionsScroll.addSubview(actionsStack)
+    addSubview(actionsStack)
+
+    let rows = (0..<2).map { _ in
+      let row = UIStackView()
+      row.distribution = .fillEqually
+      row.spacing = 4
+      actionsStack.addArrangedSubview(row)
+      return row
+    }
 
     let items: [(String, String, String, Bool, Action)] = [
+      ("calendar", "today.batch.moveToToday", "today-batch-move-to-today", false, .moveToToday),
       ("checkmark.square", "today.toolbar.todo", "today-batch-todo", false, .cycleTodo),
       ("increase.indent", "today.toolbar.indent", "today-batch-indent", false, .indent),
       ("decrease.indent", "today.toolbar.outdent", "today-batch-outdent", false, .outdent),
@@ -72,10 +78,15 @@ final class TodayBatchBar: UIView {
       ("doc.on.doc", "today.action.copy", "today-batch-copy", false, .copy),
       ("trash", "today.action.delete", "today-batch-delete", true, .delete),
     ]
-    for (symbol, key, id, destructive, action) in items {
+    for (offset, item) in items.enumerated() {
+      let (symbol, key, id, destructive, action) = item
       let btn = makeActionButton(symbol: symbol, titleKey: key, id: id, destructive: destructive, action: action)
+      if action == .moveToToday {
+        moveTodayButton = btn
+        btn.isHidden = true
+      }
       if action == .convertToTask { convertButton = btn }
-      actionsStack.addArrangedSubview(btn)
+      rows[offset < 5 ? 0 : 1].addArrangedSubview(btn)
     }
 
     NSLayoutConstraint.activate([
@@ -89,24 +100,24 @@ final class TodayBatchBar: UIView {
       topBar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
       topBar.heightAnchor.constraint(equalToConstant: 34),
 
-      actionsScroll.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 2),
-      actionsScroll.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
-      actionsScroll.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
-      actionsScroll.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -6),
-      actionsScroll.heightAnchor.constraint(equalToConstant: 50),
-
-      actionsStack.leadingAnchor.constraint(equalTo: actionsScroll.contentLayoutGuide.leadingAnchor, constant: 12),
-      actionsStack.trailingAnchor.constraint(equalTo: actionsScroll.contentLayoutGuide.trailingAnchor, constant: -12),
-      actionsStack.topAnchor.constraint(equalTo: actionsScroll.frameLayoutGuide.topAnchor),
-      actionsStack.bottomAnchor.constraint(equalTo: actionsScroll.frameLayoutGuide.bottomAnchor),
+      actionsStack.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 2),
+      actionsStack.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 8),
+      actionsStack.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
+      actionsStack.heightAnchor.constraint(equalToConstant: 92),
+      actionsStack.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -6),
     ])
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError() }
 
-  func update(selectedCount: Int) {
-    isHidden = selectedCount == 0
+  func update(selectedCount: Int, canMoveToToday: Bool = false) {
+    let hide = selectedCount == 0
+    if isHidden != hide {
+      isHidden = hide
+      superview?.setNeedsLayout()
+    }
+    moveTodayButton?.isHidden = !canMoveToToday
     countLabel.text = String.localizedStringWithFormat(
       String(localized: "today.batch.selectedCount", bundle: .lody),
       selectedCount
@@ -123,22 +134,46 @@ final class TodayBatchBar: UIView {
     destructive: Bool,
     action: Action
   ) -> UIButton {
+    let foreground = destructive ? UIColor.systemRed : TodayPalette.label
     var config = UIButton.Configuration.filled()
-    config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
-    config.title = String(localized: String.LocalizationValue(titleKey), bundle: .lody)
-    config.imagePadding = 5
     config.cornerStyle = .medium
     config.baseBackgroundColor = destructive ? UIColor.systemRed.withAlphaComponent(0.14) : TodayPalette.cardFill
-    config.baseForegroundColor = destructive ? .systemRed : TodayPalette.label
-    config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
-    config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-      var out = incoming
-      out.font = .systemFont(ofSize: 13, weight: .medium)
-      return out
-    }
+    config.baseForegroundColor = foreground
+    config.contentInsets = .zero
     let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.onAction?(action) })
+
+    let image = action == .moveToToday
+      ? LodyIcon.calendarArrowUp.uiImage
+      : UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium))
+    let icon = UIImageView(image: image?.withRenderingMode(.alwaysTemplate))
+    icon.tintColor = foreground
+    icon.contentMode = .scaleAspectFit
+
+    let title = UILabel()
+    title.text = String(localized: String.LocalizationValue(titleKey), bundle: .lody)
+    title.font = .systemFont(ofSize: 11, weight: .semibold)
+    title.textAlignment = .center
+    title.textColor = foreground
+    title.adjustsFontSizeToFitWidth = true
+    title.minimumScaleFactor = 0.85
+
+    let content = UIStackView(arrangedSubviews: [icon, title])
+    content.axis = .vertical
+    content.alignment = .fill
+    content.spacing = 2
+    content.isUserInteractionEnabled = false
+    content.accessibilityElementsHidden = true
+    content.translatesAutoresizingMaskIntoConstraints = false
+    button.addSubview(content)
+    NSLayoutConstraint.activate([
+      content.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 2),
+      content.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
+      content.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+      icon.heightAnchor.constraint(equalToConstant: 18),
+      button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+    ])
     button.accessibilityIdentifier = id
-    button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+    button.accessibilityLabel = title.text
     return button
   }
 }
