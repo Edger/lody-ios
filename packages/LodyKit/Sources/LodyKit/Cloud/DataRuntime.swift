@@ -118,6 +118,13 @@ final class DataRuntime: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
   private static let pendingStorageClearKey = "lody.runtime.pendingIndexedDBClear"
 
   static func clearPersistentStorage() async {
+    StreamsGrantKeychain.clear()
+    await withCheckedContinuation { continuation in
+      RepoSqliteStore.queue.async {
+        RepoSqliteStore.shared.clearAll()
+        continuation.resume()
+      }
+    }
     UserDefaults.standard.set(true, forKey: pendingStorageClearKey)
     let completed = await removeIndexedDBData(timeoutSeconds: 5)
     if !completed {
@@ -204,8 +211,8 @@ final class DataRuntime: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
       return
     }
     do {
+      fetchGrant(allowCached: true)
       try RuntimeDocument.load(in: view, bundle: Bundle.main)
-      fetchGrant()
     } catch { disposeView(); publish("failed", reason: "missing_resource") }
   }
   private func disposeView() {
@@ -401,7 +408,8 @@ final class DataRuntime: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
     // The runtime cannot see the member's role; Home also withdraws actions once the role is read later.
     let params = RuntimeContract.StartParams(
       workspaceId: workspace, userId: userId, active: !backgrounded, knownRepos: knownRepos,
-      workspaceReadOnly: WorkspaceMembers.readOnly(userId: userId, workspaceId: workspace)
+      workspaceReadOnly: WorkspaceMembers.readOnly(userId: userId, workspaceId: workspace),
+      nativeRepoStorage: true
     )
     Task { @MainActor [weak self, weak view] in
       let started = (try? await channel.call(RuntimeContract.Calls.Start.self, params)) != nil
@@ -465,12 +473,11 @@ final class DataRuntime: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
       guard let workspace, workspace == value.workspaceId,
             WorkspaceModePins.shared.mode(workspace) == .plaintext else { return }
       NotificationCenter.default.post(name: .lodyTodayDatesChanged, object: value)
-    #if DEBUG
     case .diagnostic(let value):
-      NSLog("LodyRuntime stage=%@ stream=%@", value.stage, value.stream)
-    #else
-    case .diagnostic: break
-    #endif
+      #if DEBUG
+      NSLog("LodyRuntime stage=%@ stream=%@ code=%@", value.stage, value.stream, value.code ?? "")
+      #endif
+      recordRuntimeDiagnostic(value)
     }
   }
   func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {

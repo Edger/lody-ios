@@ -147,7 +147,7 @@ test('persistent runtime applies live increments to the existing replica and adv
             { filter: /.*/, namespace: 'workspace-repo-stub' },
             () => ({
               contents:
-                'export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
+                'export class WorkspaceRepoStorageError extends Error {}; export const workspaceRepoErrorCode = () => "unknown"; export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
             }),
           );
           build.onResolve({ filter: /^@loro-dev\/flock-wasm$/ }, () =>
@@ -530,7 +530,7 @@ async function providerHandlerFixture(t) {
             { filter: /.*/, namespace: 'workspace-repo-stub' },
             () => ({
               contents:
-                'export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
+                'export class WorkspaceRepoStorageError extends Error {}; export const workspaceRepoErrorCode = () => "unknown"; export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
             }),
           );
           build.onResolve({ filter: /^@loro-dev\/flock-wasm$/ }, () =>
@@ -1098,7 +1098,7 @@ test('catalog sync combines and cancels signals on a WebKit without AbortSignal.
             { filter: /.*/, namespace: 'workspace-repo-stub' },
             () => ({
               contents:
-                'export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
+                'export class WorkspaceRepoStorageError extends Error {}; export const workspaceRepoErrorCode = () => "unknown"; export const isWorkspaceRepoAvailable = () => false; export const isStreamNotFoundError = () => false; export const isWorkspaceRepoStorageError = () => false; export const openWorkspaceRepo = async () => { throw new Error("stub"); };',
             }),
           );
           build.onResolve({ filter: /^@loro-dev\/flock-wasm$/ }, () =>
